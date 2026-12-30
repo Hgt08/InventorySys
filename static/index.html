@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory System</title>
+<style>
+:root{--bg:#e7ece9;--card:#fff;--ink:#17312b;--line:#8a9b95;--act:#1f6650;--on:#fff;--bad:#a3261b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101b18;--card:#1a2a25;--ink:#e6efeb;--line:#60766e;--act:#8fd3b9;--on:#0f201b;--bad:#ffa89e}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;background:var(--card);border-top:8px solid var(--act);padding:24px}
+h1{margin:0 0 16px;font-size:1.6rem}
+form{display:grid;grid-template-columns:1fr 7rem;gap:16px}
+label{display:grid;gap:4px;font-weight:600}
+input,button{font:inherit;padding:10px;min-width:0;border-radius:4px}
+input{border:1px solid var(--line);background:transparent;color:inherit}
+button{grid-column:1/-1;border:0;background:var(--act);color:var(--on);font-weight:700;cursor:pointer}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+#message{min-height:1.5em;margin:16px 0 0;font-weight:600;overflow-wrap:anywhere}
+#message.error{color:var(--bad)}
+@media(max-width:400px){form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Add stock item</h1>
+<form id="form" novalidate>
+  <label>Item name <input id="name" name="name" autocomplete="off"></label>
+  <label>Quantity <input id="quantity" name="quantity" inputmode="numeric" autocomplete="off"></label>
+  <button>Add item</button>
+</form>
+<p id="message" role="status" aria-live="polite"></p>
+</main>
+<script src="validate.js"></script>
+<script>
+const form = document.getElementById('form');
+const button = form.querySelector('button');
+const message = document.getElementById('message');
+function show(text, isError) {
+  message.textContent = text;
+  message.className = isError ? 'error' : '';
+}
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const result = validateItem(form.elements.name.value, form.elements.quantity.value);
+  if (result.error) return show(result.error, true);
+  button.disabled = true;
+  show('Saving…');
+  try {
+    const response = await fetch('/api/items', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(result.item)
+    });
+    const data = await response.json();
+    if (!response.ok) return show(data.error, true);
+    show(`Added ${data.item.quantity} × ${data.item.name}.`);
+    form.reset();
+  } catch {
+    show('No response from the server. The item may or may not be saved; check before retrying.', true);
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
